@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 80" fill="none">
+  <title>Aya &amp; Iyan — Galeri Kenangan</title>
+  <g transform="translate(1 8)">
+    <path fill="#3D5143" fill-rule="evenodd" d="M8 49h4L27 12h3l15 37h4v2H32v-2h5l-4-10H19l-4 10h5v2H8V49Zm12-13h12l-6-16-6 16Z"/>
+    <path fill="#D96545" d="M37 12h19v2h-5v35h5v2H37v-2h5V14h-5v-2Z"/>
+    <path fill="#D96545" d="M26 35.2c-1.2-1-4-2.7-4-4.4 0-1.9 2.5-2.6 4-0.7 1.5-1.9 4-1.2 4 0.7 0 1.7-2.8 3.4-4 4.4Z"/>
+  </g>
+  <path stroke="#D8D8CC" stroke-width=".8" d="M69 20v39"/>
+  <text x="84" y="43" fill="#3D5143" font-family="Georgia, 'Times New Roman', serif" font-size="32" letter-spacing="-.7">Aya<tspan fill="#D96545" font-style="italic"> &amp; </tspan>Iyan</text>
+  <text x="86" y="63" fill="#7E8776" font-family="Arial, Helvetica, sans-serif" font-size="7.1" letter-spacing="3.1">GALERI KENANGAN</text>
+</svg>
