@@ -694,6 +694,83 @@ h1 {
   height: auto;
   transition: transform 0.35s ease;
 }
+.image-skeleton {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--image-ground);
+  pointer-events: none;
+}
+.image-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    var(--image-ground) 30%,
+    color-mix(in srgb, var(--image-ground) 82%, var(--ink)) 50%,
+    var(--image-ground) 70%
+  );
+  background-size: 200% 100%;
+  animation: image-shimmer 1.4s linear infinite;
+}
+@keyframes image-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+.image-retry-controls {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% - 24px);
+  pointer-events: none;
+}
+.image-retry {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  pointer-events: auto;
+}
+.image-retry:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+.image-retry:disabled {
+  cursor: wait;
+}
+.image-retry[aria-busy="true"] svg {
+  animation: image-retry-spin 0.8s linear infinite;
+}
+.image-retry-status {
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+.image-retry-status:empty {
+  display: none;
+}
+@keyframes image-retry-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .pin-visual:hover .pin-image {
   transform: scale(1.025);
 }
@@ -938,6 +1015,7 @@ h1 {
   grid-template-columns: 1.1fr 1fr;
 }
 .detail-image {
+  position: relative;
   background: var(--image-ground);
   min-height: 500px;
 }

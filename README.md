@@ -14,7 +14,7 @@ Monogram A–I dengan aksen hati, warna hijau zaitun `#3D5143` dan terracotta `#
 ## Fitur galeri
 
 - Feed membaca foto dari bucket S3 `galeri`, termasuk seluruh halaman daftar objek. File bawaan lama sudah dihapus.
-- Gambar ditampilkan bertahap, 48 foto per tahap, dengan tombol **Muat lebih banyak**. Next.js membuat thumbnail responsif agar file asli berukuran besar tidak langsung dimuat ke feed.
+- Gambar ditampilkan bertahap, 20 foto per tahap, dengan tombol **Muat lebih banyak**. Next.js membuat thumbnail responsif agar file asli berukuran besar tidak langsung dimuat ke feed. Skeleton tampil selama gambar dimuat, termasuk saat mencoba lagi, dan mengikuti tema serta preferensi reduced motion. Gambar yang gagal dimuat memiliki tombol ikon untuk mencoba lagi, baik di feed maupun dialog detail.
 - Layout 2 kolom di ponsel, 3–6 kolom di layar lebih besar; navigasi bawah di ponsel.
 - Switch tema di header untuk mengaktifkan mode gelap atau terang. Tema mengikuti perangkat sebelum pengguna memilih, lalu pilihan disimpan di browser.
 - Pencarian langsung, kategori, pengurutan judul, dan pilihan tampilan lebih rapat.

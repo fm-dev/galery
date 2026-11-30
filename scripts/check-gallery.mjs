@@ -35,6 +35,7 @@ let socket;
 let nextId = 0;
 const pending = new Map();
 const exceptions = [];
+const pausedImages = new Set();
 
 async function waitFor(check, label, attempts = 80) {
   for (let i = 0; i < attempts; i++) {
@@ -124,6 +125,8 @@ try {
   });
   socket.addEventListener("message", (event) => {
     const data = JSON.parse(event.data);
+    if (data.method === "Fetch.requestPaused")
+      pausedImages.add(data.params.requestId);
     if (data.method === "Runtime.exceptionThrown")
       exceptions.push(
         data.params.exceptionDetails.exception?.description ||
@@ -153,7 +156,7 @@ try {
   const total = await evaluate(
     "Number(document.querySelector('.masonry').dataset.total)",
   );
-  const initialCount = Math.min(48, total);
+  const initialCount = Math.min(20, total);
   assert.equal(
     await evaluate("document.querySelectorAll('.pin-card').length"),
     initialCount,
@@ -309,7 +312,7 @@ try {
   if (total > initialCount) {
     await evaluate("document.querySelector('.load-more button').click()");
     await ready(
-      `document.querySelectorAll('.pin-card').length === ${Math.min(96, total)}`,
+      `document.querySelectorAll('.pin-card').length === ${Math.min(40, total)}`,
       "load more images",
     );
     await evaluate("document.querySelector('.side-nav button').click()");
@@ -397,7 +400,7 @@ try {
   if (total > initialCount) {
     await evaluate("document.querySelector('.load-more button').click()");
     await ready(
-      `document.querySelectorAll('.pin-card').length === ${Math.min(96, total)}`,
+      `document.querySelectorAll('.pin-card').length === ${Math.min(40, total)}`,
       "load more mixed albums",
     );
     const expanded = await evaluate(
@@ -557,6 +560,120 @@ try {
     }
     console.log(`PASS responsive ${width}px (${columns} columns, no overflow)`);
   }
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: 1440,
+    height: 1000,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  const firstImageSource = await evaluate(
+    "new URL(document.querySelector('.pin-image').src).searchParams.get('url')",
+  );
+  await send("Network.enable");
+  await send("Network.setCacheDisabled", { cacheDisabled: true });
+  await send("Network.setBlockedURLs", {
+    urls: [`*${encodeURIComponent(firstImageSource)}*`],
+  });
+  await send("Page.reload", { ignoreCache: true });
+  await ready("!!document.querySelector('.pin-card .image-retry')", "failed image retry");
+  assert(
+    await evaluate(`(() => {
+      const button = document.querySelector('.pin-card .image-retry');
+      const box = button.getBoundingClientRect();
+      return button.textContent.trim() === '' && !!button.querySelector('svg') &&
+        button.getAttribute('aria-label').startsWith('Muat ulang gambar ') &&
+        box.width >= 44 && box.height >= 44;
+    })()`),
+    "Retry must be an accessible icon with a 44px target",
+  );
+  const retryShot = await send("Page.captureScreenshot", { format: "png" });
+  await writeFile(".taste-skill/shots/image-retry.png", Buffer.from(retryShot.data, "base64"));
+  await evaluate("document.querySelector('.pin-card .image-retry').click()");
+  await ready(
+    "document.querySelector('.pin-card .image-retry')?.disabled === false",
+    "retry remains available after repeated failure",
+  );
+  assert.equal(await evaluate(
+    "document.querySelector('.pin-card .image-retry-status').textContent.trim()",
+  ), "Gagal memuat. Coba lagi.");
+  await send("Network.setBlockedURLs", { urls: [] });
+  await send("Fetch.enable", {
+    patterns: [{ urlPattern: `*${encodeURIComponent(firstImageSource)}*` }],
+  });
+  await evaluate("document.querySelector('.pin-card .image-retry').click()");
+  await waitFor(() => pausedImages.size > 0, "pending retry request");
+  assert(await evaluate(`(() => {
+    const card = document.querySelector('.pin-card');
+    const skeleton = card.querySelector('.image-skeleton');
+    const image = card.querySelector('.pin-image');
+    return skeleton?.getAttribute('aria-hidden') === 'true' &&
+      skeleton.getBoundingClientRect().height > 0 &&
+      image.getAttribute('aria-busy') === 'true' &&
+      getComputedStyle(image).opacity === '0' &&
+      card.querySelector('.image-retry').disabled;
+  })()`), "Skeleton must cover the pending image during retry");
+  await send("Emulation.setEmulatedMedia", {
+    features: [
+      { name: "prefers-reduced-motion", value: "no-preference" },
+      { name: "prefers-color-scheme", value: "light" },
+    ],
+  });
+  const shimmerPosition = () => evaluate(
+    "getComputedStyle(document.querySelector('.pin-card .image-skeleton'), '::after').backgroundPositionX",
+  );
+  const firstShimmerPosition = await shimmerPosition();
+  await delay(250);
+  assert.notEqual(await shimmerPosition(), firstShimmerPosition, "Skeleton shimmer must visibly advance while loading");
+  assert(await evaluate(`(() => {
+    const card = document.querySelector('.pin-card');
+    const button = card.querySelector('.image-retry');
+    const status = card.querySelector('.image-retry-status');
+    return status.textContent.trim() === 'Memuat ulang…' &&
+      status.getAttribute('role') === 'status' &&
+      status.getBoundingClientRect().top >= button.getBoundingClientRect().bottom &&
+      getComputedStyle(button.querySelector('svg')).animationName === 'image-retry-spin';
+  })()`), "Retry shows a spinner and loading status below the button");
+  await send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+  });
+  assert.equal(await evaluate(
+    "getComputedStyle(document.querySelector('.pin-card .image-skeleton'), '::after').animationName",
+  ), "none", "Skeleton respects reduced motion");
+  await send("Emulation.setEmulatedMedia", {
+    features: [
+      { name: "prefers-reduced-motion", value: "no-preference" },
+      { name: "prefers-color-scheme", value: "light" },
+    ],
+  });
+  await delay(350);
+  const skeletonShot = await send("Page.captureScreenshot", { format: "png" });
+  await writeFile(".taste-skill/shots/image-skeleton.png", Buffer.from(skeletonShot.data, "base64"));
+  await send("Fetch.disable");
+  pausedImages.clear();
+  await ready(
+    "!document.querySelector('.pin-card:first-child .image-retry, .pin-card:first-child .image-skeleton') && document.querySelector('.pin-image').naturalWidth > 0 && document.querySelector('.pin-image').getAttribute('aria-busy') === 'false'",
+    "image recovers after retry",
+  );
+  assert(await evaluate("!document.querySelector('dialog[open]')"), "Retry must not open detail");
+  assert.equal(await evaluate(
+    "document.querySelector('.pin-card .image-retry-status').textContent.trim()",
+  ), "", "Loading status clears once the image loads");
+  console.log("PASS icon-only accessible retry, repeated failure, successful recovery");
+  await send("Fetch.enable", {
+    patterns: [{ urlPattern: `*${encodeURIComponent(firstImageSource)}*` }],
+  });
+  await evaluate("document.querySelector('.pin-open').click()");
+  await waitFor(() => pausedImages.size > 0, "pending detail image");
+  assert(await evaluate(
+    "!!document.querySelector('.detail-image .image-skeleton') && document.querySelector('.detail-image img').getAttribute('aria-busy') === 'true'",
+  ), "Detail displays a skeleton while loading");
+  await send("Fetch.disable");
+  pausedImages.clear();
+  await ready(
+    "!document.querySelector('.detail-image .image-skeleton') && document.querySelector('.detail-image img').naturalWidth > 0",
+    "detail skeleton clears on load",
+  );
+  console.log("PASS feed and detail skeleton loading, recovery, reduced motion");
   assert.equal(exceptions.length, 0, exceptions.join("\n"));
   console.log("Gallery browser checks passed.");
 } catch (error) {

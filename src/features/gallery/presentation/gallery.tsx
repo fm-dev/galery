@@ -22,10 +22,12 @@ import {
 import { categories, type Category, type Pin } from "../domain/pin";
 import { filterPins } from "../application/filter-pins";
 import { GalleryDialog } from "./gallery-dialog";
+import { PinImage } from "./pin-image";
 import { BrandImage } from "./brand-image";
 import { ThemeSwitcher } from "@/shared/presentation/theme-switcher";
 
 type View = "explore" | "saved";
+const PAGE_SIZE = 20;
 type Props = {
   pins: readonly Pin[];
   savedIds: readonly string[];
@@ -46,7 +48,7 @@ export function Gallery({
   const [category, setCategory] = useState<Category>("Semua");
   const [sort, setSort] = useState<"curated" | "title">("curated");
   const [compact, setCompact] = useState(false);
-  const [displayLimit, setDisplayLimit] = useState(48);
+  const [displayLimit, setDisplayLimit] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<Pin | null>(null);
   const [dialog, setDialog] = useState<"help" | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -94,7 +96,7 @@ export function Gallery({
     setView(next);
     setCategory("Semua");
     setQuery("");
-    setDisplayLimit(48);
+    setDisplayLimit(PAGE_SIZE);
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
@@ -245,7 +247,7 @@ export function Gallery({
                 aria-pressed={category === item}
                 onClick={() => {
                   setCategory(item);
-                  setDisplayLimit(48);
+                  setDisplayLimit(PAGE_SIZE);
                 }}
               >
                 {item === "Semua" ? (
@@ -323,21 +325,13 @@ export function Gallery({
                 return (
                   <article className="pin-card" key={pin.id}>
                     <div className="pin-visual">
-                      <button
-                        className="pin-open"
-                        onClick={() => setSelected(pin)}
-                        aria-label={`Lihat ${pin.title}`}
-                      >
-                        <Image
-                          src={pin.image}
-                          alt={pin.title}
-                          width={pin.width}
-                          height={pin.height}
-                          sizes="(max-width: 640px) 46vw, (max-width: 1000px) 30vw, (max-width: 1250px) 22vw, 18vw"
-                          loading={index === 0 ? "eager" : "lazy"}
-                          className="pin-image"
-                        />
-                      </button>
+                      <PinImage
+                        key={`${pin.id}:${pin.image}`}
+                        pin={pin}
+                        sizes="(max-width: 640px) 46vw, (max-width: 1000px) 30vw, (max-width: 1250px) 22vw, 18vw"
+                        loading={index === 0 ? "eager" : "lazy"}
+                        onOpen={() => setSelected(pin)}
+                      />
                       <button
                         className={`save-pin ${saved ? "is-saved" : ""}`}
                         onClick={() => onToggleSave(pin)}
@@ -423,7 +417,7 @@ export function Gallery({
               </p>
               <button
                 className="button-primary"
-                onClick={() => setDisplayLimit((limit) => limit + 48)}
+                onClick={() => setDisplayLimit((limit) => limit + PAGE_SIZE)}
               >
                 Muat lebih banyak <ArrowDown size={17} />
               </button>
@@ -492,11 +486,9 @@ export function Gallery({
           className="pin-detail"
         >
           <div className="detail-image">
-            <Image
-              src={selected.image}
-              alt={selected.title}
-              width={selected.width}
-              height={selected.height}
+            <PinImage
+              key={`${selected.id}:${selected.image}`}
+              pin={selected}
               sizes="(max-width: 640px) 90vw, 550px"
             />
           </div>
