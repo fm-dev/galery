@@ -1,0 +1,17 @@
+node_modules
+.next
+.git
+.agents
+.codex
+.aws
+.ssh
+.taste-skill
+graphify-out
+out
+coverage
+.env*
+**/.env*
+*.tsbuildinfo
+*.log
+*.tar
+*.tar.gz

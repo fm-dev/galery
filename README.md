@@ -67,6 +67,35 @@ npm run dev
 
 Buka http://localhost:3000. Feed membutuhkan konfigurasi S3 pada `.env.local`. Tidak membutuhkan database. Build dapat dijalankan tanpa koneksi S3 karena pengambilan daftar foto dilakukan saat request, bukan saat build.
 
+## Docker
+
+Aktifkan Docker Desktop dengan Linux containers. Dari root proyek, build image:
+
+```bash
+docker build -t galery:latest .
+```
+
+Build berjalan di dalam Docker dengan Node.js 24. Tidak perlu menjalankan `npm ci` atau `npm run build` di komputer host. Dockerfile menggunakan dua tahap; image akhir hanya membawa hasil standalone, dependensi runtime, dan aset publik. Proses aplikasi berjalan sebagai pengguna `node`.
+
+Isi file konfigurasi runtime sesuai `.env.example`. Gunakan `.env.local` atau `.env` yang sudah berisi konfigurasi S3; sesuaikan nama file pada perintah berikut:
+
+```bash
+docker run -d --name galery --restart unless-stopped -p 3000:3000 --env-file .env.local galery:latest
+docker logs -f galery
+```
+
+Buka http://localhost:3000. File `.env*` dan direktori kredensial lokal dikecualikan dari build context; kredensial S3 diberikan ketika container dijalankan, bukan disimpan di image.
+
+Untuk VPS Linux x64, gunakan `docker build --platform linux/amd64 -t galery:latest .`; untuk VPS ARM64, gunakan `linux/arm64`. Image yang sudah dibangun bisa dikirim melalui registry atau arsip:
+
+```bash
+docker save -o galery-image.tar galery:latest
+# Kirim galery-image.tar ke VPS, lalu jalankan di VPS:
+docker load -i galery-image.tar
+```
+
+Di VPS, siapkan Docker dan file konfigurasi S3, lalu jalankan perintah `docker run` di atas dengan nama file konfigurasi yang sesuai. Tidak perlu instalasi dependensi atau build ulang di VPS.
+
 ## Struktur
 
 ```text
